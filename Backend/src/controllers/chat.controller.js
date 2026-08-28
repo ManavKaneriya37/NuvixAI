@@ -1,5 +1,6 @@
 const Chat = require("../models/chat.model");
 const Message = require("../models/message.model");
+const { deleteMemoriesForChat } = require("../services/vector.service");
 
 async function createChat(req, res) {
   try {
@@ -109,14 +110,20 @@ async function renameChat(req, res) {
 
 async function deleteChat(req, res) {
   try {
-    const chat = await Chat.findOneAndDelete({
+    const chat = await Chat.findOne({
       _id: req.params.chatId,
       user: req.user._id,
     });
 
     if (!chat) return res.status(404).json({ message: "Chat not found." });
 
+    // Remove external memories first. If Pinecone is unavailable, keep the
+    // MongoDB room intact so this operation can be retried without leaving
+    // deleted content retrievable as cross-chat memory.
+    await deleteMemoriesForChat({ chatId: chat._id, userId: req.user._id });
     await Message.deleteMany({ chat: chat._id });
+    await chat.deleteOne();
+
     return res.status(200).json({ message: "Chat deleted successfully." });
   } catch (error) {
     return res.status(500).json({ message: "Error deleting chat." });

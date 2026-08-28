@@ -15,7 +15,10 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    origin:
+      process.env.ENVIRONMENT === "DEVELOPMENT"
+        ? "http://localhost:5173"
+        : "https://nuvixai.onrender.com",
     credentials: true,
   }),
 );

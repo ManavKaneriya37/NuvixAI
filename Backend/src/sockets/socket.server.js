@@ -5,8 +5,50 @@ const jwt = require("jsonwebtoken");
 const aiService = require("../services/ai.service");
 const messageModel = require("../models/message.model");
 const Chat = require("../models/chat.model");
-const { createMemory, queryMemory } = require("../services/vector.service");
+const { queryMemory } = require("../services/vector.service");
 const { backgroundVectorGeneration, backgroundUpdateChatActivity } = require("../utils/backgroundTasks");
+
+const MAX_RETRIEVED_MEMORIES = 6;
+const MEMORY_QUERY_TOP_K = 20;
+const MIN_MEMORY_SCORE = 0.45;
+const MAX_MEMORY_CONTEXT_CHARS = 6000;
+
+function buildCrossChatMemory(matches, currentChatId) {
+  const currentChat = String(currentChatId);
+  const seen = new Set();
+  const memories = [];
+  let contextLength = 0;
+
+  for (const match of matches) {
+    const metadata = match.metadata || {};
+    const text = typeof metadata.text === "string" ? metadata.text.trim() : "";
+    const score = typeof match.score === "number" ? match.score : 0;
+
+    // The active room is supplied as chronological history below. Long-term
+    // memory is deliberately only for context from other chat rooms.
+    if (
+      !text ||
+      metadata.chat === currentChat ||
+      score < MIN_MEMORY_SCORE ||
+      seen.has(text)
+    ) {
+      continue;
+    }
+
+    const speaker = metadata.role === "model" ? "Assistant" : "User";
+    const entry = `${speaker}: ${text}`;
+
+    if (contextLength + entry.length > MAX_MEMORY_CONTEXT_CHARS) break;
+
+    seen.add(text);
+    memories.push(entry);
+    contextLength += entry.length;
+
+    if (memories.length === MAX_RETRIEVED_MEMORIES) break;
+  }
+
+  return memories.join("\n\n");
+}
 
 function initSocketServer(httpServer) {
   const io = new Server(httpServer, {
@@ -38,8 +80,6 @@ function initSocketServer(httpServer) {
   io.on("connection", (socket) => {
     socket.on("ai-message", async (messagePayload) => {
       const { content, chat } = messagePayload;
-      const startTime = Date.now();
-
       if (!content?.trim() || !chat) {
         return socket.emit("ai-error", { chat, message: "A chat and message are required." });
       }
@@ -50,31 +90,22 @@ function initSocketServer(httpServer) {
       }
 
       try {
-        // Save user message and generate vector in parallel (non-blocking)
+        // Persist the turn first. The question embedding is intentionally awaited:
+        // semantic retrieval cannot work with a placeholder or zero vector.
         const message = await messageModel.create({
           user: socket.user._id,
           chat,
-          content,
+          content: content.trim(),
           role: "user",
         });
 
-        // Generate vector in background (don't await)
-        backgroundVectorGeneration(message._id, content, chat, socket.user._id);
-        
-        // Update chat lastActivity in background (don't await)
         backgroundUpdateChatActivity(chat);
 
-        // Query relevant memory (semantic search) and recent chat history in parallel
-        const [memory, chronologicalChatHistory] = await Promise.all([
-          queryMemory({
-            // Use a zero vector as placeholder to get user context
-            // Or implement a smarter query - for now we'll query by top results
-            topK: 3,
-            filter: {
-              user: { $eq: String(socket.user._id) },
-            },
-          }).catch(() => []), // Graceful fallback if vector service fails
-          
+        const [queryVector, chronologicalChatHistory] = await Promise.all([
+          aiService.generateVector(message.content).catch((error) => {
+            console.error("Question embedding failed:", error.message);
+            return null;
+          }),
           messageModel
             .find({ chat })
             .select("role content")
@@ -84,6 +115,25 @@ function initSocketServer(httpServer) {
             .then((messages) => messages.reverse()),
         ]);
 
+        const memory = queryVector
+          ? await queryMemory({
+              queryVector,
+              topK: MEMORY_QUERY_TOP_K,
+              filter: { user: { $eq: String(socket.user._id) } },
+            }).catch((error) => {
+              console.error("Cross-chat memory retrieval failed:", error.message);
+              return [];
+            })
+          : [];
+
+        void backgroundVectorGeneration(
+          message._id,
+          message.content,
+          chat,
+          socket.user._id,
+          { role: "user", ...(queryVector ? { vector: queryVector } : {}) },
+        );
+
         // Build short-term memory (recent chat history)
         const stm = chronologicalChatHistory.map((item) => {
           return {
@@ -92,34 +142,13 @@ function initSocketServer(httpServer) {
           };
         });
 
-        // Build long-term memory (semantic search results)
-        const ltm = [
-          {
-            role: "user",
-            parts: [
-              {
-                text: `
-These are some previous messages from the chat, use them to generate a response
-
-${memory.map((item) => item.metadata?.text || "").filter(Boolean).join("\n")}
-            `,
-              },
-            ],
-          },
-        ];
+        const memoryContext = buildCrossChatMemory(memory, chat);
 
         // Generate AI response
-        const response = await aiService.generateResponse([...ltm, ...stm]);
+        const response = await aiService.generateResponse(stm, { memoryContext });
 
-        // Send response to user immediately
-        socket.emit("ai-response", {
-          content: response,
-          chat,
-        });
-
-        const userTime = Date.now() - startTime;    
-
-        // Save response message and generate its vector in background (non-blocking)
+        // Save before emitting so a delivered response is always part of this
+        // room's durable history and can become cross-room memory.
         const responseMessage = await messageModel.create({
           user: socket.user._id,
           chat,
@@ -127,10 +156,15 @@ ${memory.map((item) => item.metadata?.text || "").filter(Boolean).join("\n")}
           role: "model",
         });
 
-        // Generate response vector in background (don't block user)
-        backgroundVectorGeneration(responseMessage._id, response, chat, socket.user._id);
+        socket.emit("ai-response", { content: response, chat });
 
-        const totalTime = Date.now() - startTime;
+        void backgroundVectorGeneration(
+          responseMessage._id,
+          response,
+          chat,
+          socket.user._id,
+          { role: "model" },
+        );
 
       } catch (error) {
         console.error("Error processing AI message:", error.message);
