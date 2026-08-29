@@ -11,16 +11,31 @@ import "prismjs/components/prism-python";
 import "prismjs/components/prism-java";
 import "prismjs/components/prism-sql";
 import "prismjs/components/prism-bash";
-import "prismjs/themes/prism-tomorrow.css";
+import "prismjs/components/prism-c";
+import "prismjs/components/prism-cpp";
+import "prismjs/components/prism-markup-templating";
+import "prismjs/components/prism-php";
 import { toast } from "sonner";
+
+const languageAliases = {
+  cplusplus: "cpp",
+  "c++": "cpp",
+  cc: "cpp",
+  cxx: "cpp",
+  hpp: "cpp",
+  shell: "bash",
+  sh: "bash",
+  py: "python",
+};
 
 const CodeBlock = ({ className, children, ...props }) => {
   const [copied, setCopied] = useState(false);
-  const match = /language-(\w+)/.exec(className || "");
+  const match = /language-([a-z0-9+#.-]+)/i.exec(className || "");
   const rawCode = String(children);
   const code = rawCode.replace(/\n$/, "");
   const isBlock = Boolean(match) || rawCode.includes("\n");
-  const language = match?.[1]?.toLowerCase() || "text";
+  const requestedLanguage = match?.[1]?.toLowerCase() || "text";
+  const language = languageAliases[requestedLanguage] || requestedLanguage;
   const grammar = Prism.languages[language];
   const highlightedCode = grammar ? Prism.highlight(code, grammar, language) : null;
 
@@ -35,14 +50,14 @@ const CodeBlock = ({ className, children, ...props }) => {
   };
 
   if (!isBlock) {
-    return <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.9em] text-[#e8e8e8]" {...props}>{children}</code>;
+    return <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.9em] text-[var(--app-text)]" {...props}>{children}</code>;
   }
 
   return (
     <div className="my-4 overflow-hidden rounded-xl border border-white/10 bg-[#151515] shadow-lg">
-      <div className="flex items-center justify-between border-b border-white/10 bg-[#1d1d1d] px-3 py-2 text-xs text-[#b5b5b5]">
-        <span className="font-mono lowercase">{language}</span>
-        <button type="button" onClick={copyCode} className="rounded px-2 py-1 hover:bg-white/10 hover:text-white">
+      <div className="flex items-center justify-between border-b border-white/10 bg-[#1d1d1d] px-3 py-2 text-xs text-[var(--app-code-text)]">
+        <span className="font-mono lowercase">{requestedLanguage}</span>
+        <button type="button" onClick={copyCode} className="rounded px-2 py-1 hover:bg-white/10 hover:text-[var(--app-code-text)]">
           {copied ? "Copied" : "Copy code"}
         </button>
       </div>
@@ -50,7 +65,7 @@ const CodeBlock = ({ className, children, ...props }) => {
         {highlightedCode ? (
           <pre className={`language-${language}`}><code className={`language-${language}`} dangerouslySetInnerHTML={{ __html: highlightedCode }} /></pre>
         ) : (
-          <pre className="font-mono leading-6 text-[#e8e8e8]"><code>{code}</code></pre>
+          <pre className="font-mono leading-6 text-[var(--app-code-text)]"><code>{code}</code></pre>
         )}
       </div>
     </div>

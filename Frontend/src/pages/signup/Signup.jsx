@@ -209,7 +209,7 @@ const SignupPage = () => {
             className={`w-full py-2.5 rounded-lg text-black font-semibold mt-2 transition-all duration-200 
               ${
                 isFormValid
-                  ? "bg-white hover:bg-gray-200 active:scale-[0.98]"
+                  ? "bg-[var(--app-accent)] text-white hover:bg-[var(--app-accent-hover)] active:scale-[0.98]"
                   : "bg-[#444444] text-[#888888] cursor-not-allowed"
               } cursor-pointer`}
           >

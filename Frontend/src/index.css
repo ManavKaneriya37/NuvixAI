@@ -1,10 +1,9 @@
 @import "tailwindcss";
+@import "prismjs/themes/prism-tomorrow.css";
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   font-weight: 400;
-
-  color-scheme: light dark;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -12,19 +11,144 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #0A0A0A;
-    background-color: #ffffff;
-  }
+:root,
+.theme-light {
+  --app-canvas: #f8fafc;
+  --app-sidebar: #ffffff;
+  --app-main: #f6f8fc;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f1f5f9;
+  --app-surface-hover: #e9eef7;
+  --app-border: #dbe3ef;
+  --app-border-strong: #cbd5e1;
+  --app-text: #172033;
+  --app-text-secondary: #475569;
+  --app-text-muted: #64748b;
+  --app-text-subtle: #94a3b8;
+  --app-accent: #5869d8;
+  --app-accent-hover: #4758c7;
+  --app-accent-contrast: #ffffff;
+  --app-code: #0f172a;
+  --app-code-header: #172554;
+  --app-code-text: #e2e8f0;
+}
+
+.theme-dark {
+  --app-canvas: #0a0a0b;
+  --app-sidebar: #171717;
+  --app-main: #212121;
+  --app-surface: #2f2f2f;
+  --app-surface-muted: #232323;
+  --app-surface-hover: #2b2b2b;
+  --app-border: #333333;
+  --app-border-strong: #555555;
+  --app-text: #ededed;
+  --app-text-secondary: #d1d1d1;
+  --app-text-muted: #888888;
+  --app-text-subtle: #666666;
+  --app-accent: #8e9bff;
+  --app-accent-hover: #7a88ff;
+  --app-accent-contrast: #ffffff;
+  --app-code: #151515;
+  --app-code-header: #1d1d1d;
+  --app-code-text: #e2e8f0;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    color: rgba(255, 255, 255, 0.87);
-    background-color: #0A0A0A;
+  :root:not([data-theme]) {
+    --app-canvas: #0a0a0b;
+    --app-sidebar: #171717;
+    --app-main: #212121;
+    --app-surface: #2f2f2f;
+    --app-surface-muted: #232323;
+    --app-surface-hover: #2b2b2b;
+    --app-border: #333333;
+    --app-border-strong: #555555;
+    --app-text: #ededed;
+    --app-text-secondary: #d1d1d1;
+    --app-text-muted: #888888;
+    --app-text-subtle: #666666;
+    --app-accent: #8e9bff;
+    --app-accent-hover: #7a88ff;
+    --app-accent-contrast: #ffffff;
+    --app-code: #151515;
+    --app-code-header: #1d1d1d;
+    --app-code-text: #e2e8f0;
   }
 }
+
+html,
+body,
+#root,
+.app-theme {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app-canvas);
+  color: var(--app-text);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Existing utility classes use this small semantic palette. Keeping the mapping
+   here makes new OS theme changes update the whole interface consistently. */
+.theme-light [class*="bg-[#0A0A0B]"] { background-color: var(--app-canvas) !important; }
+.theme-light [class*="bg-[#171717]"] { background-color: var(--app-sidebar) !important; }
+.theme-light [class*="bg-[#212121]"] { background-color: var(--app-main) !important; }
+.theme-light [class*="bg-[#121212]"],
+.theme-light [class*="bg-[#2F2F2F]"] { background-color: var(--app-surface) !important; }
+.theme-light [class*="bg-[#232323]"],
+.theme-light [class*="bg-[#2B2B2B]"] { background-color: var(--app-surface-muted) !important; }
+.theme-light [class*="bg-[#303030]"],
+.theme-light [class*="bg-[#3A3A3A]"] { background-color: var(--app-surface-hover) !important; }
+.theme-light [class*="bg-[#444444]"] { background-color: #d6deeb !important; }
+.theme-light [class*="bg-[#8E9BFF]"] { background-color: var(--app-accent) !important; }
+.theme-light [class*="bg-[#2B4B8C]"] { background-color: #4058ad !important; color: #fff !important; }
+.theme-light [class*="bg-[#151515]"] { background-color: var(--app-code) !important; }
+.theme-light [class*="bg-[#1d1d1d]"] { background-color: var(--app-code-header) !important; }
+.theme-light [class*="border-[#2B2B2B]"],
+.theme-light [class*="border-[#333333]"] { border-color: var(--app-border) !important; }
+.theme-light [class*="border-[#3A3A3A]"],
+.theme-light [class*="border-[#444444]"] { border-color: var(--app-border-strong) !important; }
+.theme-light [class*="border-[#555555]"] { border-color: #9aa9bf !important; }
+.theme-light [class*="focus:border-white"]:focus { border-color: var(--app-accent) !important; }
+.theme-light [class*="focus:ring-white"]:focus { --tw-ring-color: color-mix(in srgb, var(--app-accent) 35%, transparent) !important; }
+.theme-light [class*="text-[#EDEDED]"],
+.theme-light [class*="text-white"],
+.theme-light [class*="text-[#E0E0E0]"] { color: var(--app-text) !important; }
+.theme-light [class*="text-[#D1D1D1]"],
+.theme-light [class*="text-[#c6c6c6]"],
+.theme-light [class*="text-gray-300"] { color: var(--app-text-secondary) !important; }
+.theme-light [class*="text-[#888888]"],
+.theme-light [class*="text-[#999999]"],
+.theme-light [class*="text-[#b5b5b5]"],
+.theme-light [class*="text-gray-500"] { color: var(--app-text-muted) !important; }
+.theme-light [class*="text-[#666666]"],
+.theme-light [class*="text-gray-400"] { color: var(--app-text-subtle) !important; }
+.theme-light [class*="text-[#aeb7ff]"] { color: #4558c2 !important; }
+.theme-light [class*="text-[#a5a5a5]"] { color: #74839a !important; }
+.theme-light [class*="placeholder-[#888888]"]::placeholder { color: var(--app-text-subtle) !important; }
+.theme-light [class*="hover:bg-[#232323]"]:hover,
+.theme-light [class*="hover:bg-[#2B2B2B]"]:hover,
+.theme-light [class*="hover:bg-[#3A3A3A]"]:hover { background-color: var(--app-surface-hover) !important; }
+.theme-light [class*="hover:bg-[#7A88FF]"]:hover { background-color: var(--app-accent-hover) !important; }
+.theme-light [class*="bg-white/10"] { background-color: rgb(15 23 42 / 0.08) !important; }
+.theme-light [class*="border-white/10"],
+.theme-light [class*="border-white/15"] { border-color: rgb(148 163 184 / 0.45) !important; }
+.theme-light [class*="hover:bg-white/5"]:hover { background-color: rgb(15 23 42 / 0.06) !important; }
+
+.theme-light [class*="bg-[#8E9BFF]"][class*="text-white"],
+.theme-light [class*="bg-[#2B4B8C]"][class*="text-white"],
+.theme-light [class*="bg-[var(--app-accent)]"][class*="text-white"] { color: var(--app-accent-contrast) !important; }
+
+.theme-light [class*="from-[#212121]"] { --tw-gradient-from: var(--app-main) var(--tw-gradient-from-position) !important; }
+.theme-light [class*="to-[#1a1a1a]"] { --tw-gradient-to: #edf2f9 var(--tw-gradient-to-position) !important; }
+.theme-light [class*="from-[#333333]"] { --tw-gradient-from: #e7edf6 var(--tw-gradient-from-position) !important; }
+.theme-light [class*="to-[#1f1f1f]"] { --tw-gradient-to: #f8fafc var(--tw-gradient-to-position) !important; }
+.theme-light [class*="from-white"] { --tw-gradient-from: #172033 var(--tw-gradient-from-position) !important; }
+.theme-light [class*="via-white"] { --tw-gradient-via: #172033 var(--tw-gradient-via-position) !important; }
+.theme-light [class*="to-[#00d4ff]"] { --tw-gradient-to: #3b82f6 var(--tw-gradient-to-position) !important; }
 
 .code-highlight pre[class*="language-"],
 .code-highlight code[class*="language-"] {
@@ -34,3 +158,42 @@
   font-size: 0.875rem;
   line-height: 1.6;
 }
+
+/* Code panels stay deliberately dark in both themes for familiar syntax contrast. */
+.code-highlight pre[class*="language-"],
+.code-highlight code[class*="language-"] {
+  color: var(--app-code-text);
+  text-shadow: none;
+}
+
+.code-highlight .token.comment,
+.code-highlight .token.block-comment,
+.code-highlight .token.prolog,
+.code-highlight .token.doctype,
+.code-highlight .token.cdata { color: #94a3b8; }
+.code-highlight .token.punctuation { color: #cbd5e1; }
+.code-highlight .token.tag,
+.code-highlight .token.attr-name,
+.code-highlight .token.namespace,
+.code-highlight .token.deleted { color: #fda4af; }
+.code-highlight .token.function-name,
+.code-highlight .token.function { color: #7dd3fc; }
+.code-highlight .token.boolean,
+.code-highlight .token.number { color: #fb923c; }
+.code-highlight .token.property,
+.code-highlight .token.class-name,
+.code-highlight .token.constant,
+.code-highlight .token.symbol { color: #fcd34d; }
+.code-highlight .token.selector,
+.code-highlight .token.important,
+.code-highlight .token.atrule,
+.code-highlight .token.keyword,
+.code-highlight .token.builtin { color: #c4b5fd; }
+.code-highlight .token.string,
+.code-highlight .token.char,
+.code-highlight .token.attr-value,
+.code-highlight .token.regex,
+.code-highlight .token.variable { color: #86efac; }
+.code-highlight .token.operator,
+.code-highlight .token.entity,
+.code-highlight .token.url { color: #67e8f9; }

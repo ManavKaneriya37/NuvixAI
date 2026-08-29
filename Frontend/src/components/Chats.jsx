@@ -307,7 +307,7 @@ const Chats = ({
               <button
                 onClick={handleCreateChat}
                 disabled={!draftTitle.trim() || isCreating}
-                className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-black disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-[var(--app-accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--app-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isCreating ? "Creating..." : "Create"}
               </button>
@@ -345,7 +345,7 @@ const Chats = ({
               <button
                 onClick={handleRenameChat}
                 disabled={!draftTitle.trim() || Boolean(renamingChatId)}
-                className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-black disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-[var(--app-accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--app-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {renamingChatId ? "Saving..." : "Save"}
               </button>
