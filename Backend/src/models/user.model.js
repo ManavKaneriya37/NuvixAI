@@ -12,7 +12,7 @@ const userSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: true,
+    default: "",
   },
   fullname: {
     firstname: {
@@ -26,7 +26,21 @@ const userSchema = new mongoose.Schema({
       trim: true,
     },
   },
-});
+  provider: {
+    type: String,
+    enum: ["local", "google"],
+    default: "local",
+  },
+  googleId: {
+    type: String,
+    default: null,
+    sparse: true,
+  },
+  avatar: {
+    type: String,
+    default: "",
+  },
+}, { timestamps: true });
 
 userSchema.methods.generateAuthToken = async function () {
     const token = jwt.sign({email: this.email, id: this._id}, process.env.JWT_SECRET, {expiresIn: "1h"});

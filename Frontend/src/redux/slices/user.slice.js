@@ -51,6 +51,20 @@ export const registerUser = createAsyncThunk(
   },
 );
 
+export const googleLogin = createAsyncThunk(
+  "user/googleLogin",
+  async (googleData, { rejectWithValue }) => {
+    try {
+      const { data } = await api.post("/auth/google", googleData);
+      return data.user;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || "Unable to sign in with Google.",
+      );
+    }
+  },
+);
+
 export const logoutUser = createAsyncThunk(
   "user/logoutUser",
   async (_, { rejectWithValue }) => {
@@ -93,7 +107,7 @@ const userSlice = createSlice({
         state.error = action.payload;
       });
 
-    [loginUser, registerUser].forEach((thunk) => {
+    [loginUser, registerUser, googleLogin].forEach((thunk) => {
       builder
         .addCase(thunk.pending, (state) => {
           state.status = "loading";

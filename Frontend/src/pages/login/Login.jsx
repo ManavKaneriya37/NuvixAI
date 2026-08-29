@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useDispatch, useSelector } from "react-redux";
-import { loginUser } from "../../redux/slices/user.slice";
+import { googleLogin, loginUser } from "../../redux/slices/user.slice";
 
 const LoginPage = () => {
   // Form state management
@@ -17,6 +17,68 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const isSubmitting = useSelector((state) => state.user.status === "loading");
+
+  const handleGoogleResponse = async (response) => {
+    const credential = response?.credential;
+
+    if (!credential) {
+      toast.error("Google sign-in was canceled.");
+      return;
+    }
+
+    try {
+      await dispatch(googleLogin({ credential })).unwrap();
+      toast.success("Signed in with Google.");
+      navigate("/");
+    } catch (error) {
+      toast.error(error || "Google sign-in failed.");
+    }
+  };
+
+  useEffect(() => {
+    const clientId =
+      import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+      import.meta.env.VITE_GOOGLE_AUTH_API ||
+      "";
+
+    if (!clientId) {
+      console.warn("Google OAuth client ID is not configured");
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (!window.google?.accounts?.id) {
+        return;
+      }
+
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleGoogleResponse,
+      });
+
+      window.google.accounts.id.renderButton(
+        document.getElementById("google-signin-button"),
+        {
+          theme: "outline",
+          size: "large",
+          type: "standard",
+          shape: "pill",
+          width: "100%",
+          text: "signin_with",
+        },
+      );
+    };
+
+    document.body.appendChild(script);
+
+    return () => {
+      script.remove();
+    };
+  }, []);
 
   // Handle input changes dynamically
   const handleChange = (e) => {
@@ -174,13 +236,25 @@ const LoginPage = () => {
             className={`w-full py-2.5 rounded-lg text-black font-semibold mt-4 transition-all duration-200 
               ${
                 isFormValid
-                  ? "bg-white hover:bg-gray-200 active:scale-[0.98]"
+                  ? "bg-[var(--app-accent)] text-white hover:bg-[var(--app-accent-hover)] active:scale-[0.98]"
                   : "bg-[#444444] text-[#888888] cursor-not-allowed opacity-90"
               }`}
           >
             {isSubmitting ? "Signing In..." : "Sign In"}
           </button>
         </form>
+
+        <div className="mt-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-[#2B2B2B]" />
+          <span className="text-xs uppercase tracking-[0.2em] text-[#666666]">
+            or
+          </span>
+          <div className="h-px flex-1 bg-[#2B2B2B]" />
+        </div>
+
+        <div className="mt-6">
+          <div id="google-signin-button" className="w-full" />
+        </div>
 
         {/* Sign Up Link */}
         <p className="text-center text-sm text-[#888888] mt-8">
