@@ -69,7 +69,6 @@ const LoginPage = () => {
       googleButtonWidthRef.current = width;
       buttonContainer.replaceChildren();
       window.google.accounts.id.renderButton(buttonContainer, {
-        theme: "outline",
         size: "large",
         type: "standard",
         shape: "pill",
