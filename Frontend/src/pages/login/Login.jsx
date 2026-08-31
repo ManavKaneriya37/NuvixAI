@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useDispatch, useSelector } from "react-redux";
@@ -17,8 +17,10 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const isSubmitting = useSelector((state) => state.user.status === "loading");
+  const googleButtonRef = useRef(null);
+  const googleButtonWidthRef = useRef(null);
 
-  const handleGoogleResponse = async (response) => {
+  const handleGoogleResponse = useCallback(async (response) => {
     const credential = response?.credential;
 
     if (!credential) {
@@ -33,7 +35,7 @@ const LoginPage = () => {
     } catch (error) {
       toast.error(error || "Google sign-in failed.");
     }
-  };
+  }, [dispatch, navigate]);
 
   useEffect(() => {
     const clientId =
@@ -46,11 +48,37 @@ const LoginPage = () => {
       return;
     }
 
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.defer = true;
-    script.onload = () => {
+    const renderGoogleButton = () => {
+      const buttonContainer = googleButtonRef.current;
+
+      if (!buttonContainer || !window.google?.accounts?.id) {
+        return;
+      }
+
+      // Google Identity Services accepts pixel widths only, with 400px as its
+      // maximum. Passing "100%" makes it fall back to inconsistent sizing.
+      const width = Math.min(
+        400,
+        Math.max(120, Math.floor(buttonContainer.getBoundingClientRect().width)),
+      );
+
+      if (googleButtonWidthRef.current === width && buttonContainer.childNodes.length) {
+        return;
+      }
+
+      googleButtonWidthRef.current = width;
+      buttonContainer.replaceChildren();
+      window.google.accounts.id.renderButton(buttonContainer, {
+        theme: "outline",
+        size: "large",
+        type: "standard",
+        shape: "pill",
+        width: String(width),
+        text: "signin_with",
+      });
+    };
+
+    const initializeGoogleSignIn = () => {
       if (!window.google?.accounts?.id) {
         return;
       }
@@ -59,26 +87,38 @@ const LoginPage = () => {
         client_id: clientId,
         callback: handleGoogleResponse,
       });
-
-      window.google.accounts.id.renderButton(
-        document.getElementById("google-signin-button"),
-        {
-          theme: "outline",
-          size: "large",
-          type: "standard",
-          shape: "pill",
-          width: "100%",
-          text: "signin_with",
-        },
-      );
+      renderGoogleButton();
     };
 
-    document.body.appendChild(script);
+    const resizeObserver = new ResizeObserver(renderGoogleButton);
+    if (googleButtonRef.current) {
+      resizeObserver.observe(googleButtonRef.current);
+    }
+
+    const existingScript = document.querySelector(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+    const script = existingScript || document.createElement("script");
+
+    if (existingScript) {
+      if (window.google?.accounts?.id) {
+        initializeGoogleSignIn();
+      } else {
+        existingScript.addEventListener("load", initializeGoogleSignIn, { once: true });
+      }
+    } else {
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.addEventListener("load", initializeGoogleSignIn, { once: true });
+      document.body.appendChild(script);
+    }
 
     return () => {
-      script.remove();
+      resizeObserver.disconnect();
+      script.removeEventListener("load", initializeGoogleSignIn);
     };
-  }, []);
+  }, [handleGoogleResponse]);
 
   // Handle input changes dynamically
   const handleChange = (e) => {
@@ -252,8 +292,8 @@ const LoginPage = () => {
           <div className="h-px flex-1 bg-[#2B2B2B]" />
         </div>
 
-        <div className="mt-6">
-          <div id="google-signin-button" className="w-full" />
+        <div className="mt-6 flex justify-center">
+          <div ref={googleButtonRef} id="google-signin-button" className="w-full max-w-[400px]" />
         </div>
 
         {/* Sign Up Link */}
