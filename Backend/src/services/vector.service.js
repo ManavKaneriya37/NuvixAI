@@ -46,8 +46,27 @@ async function deleteMemoriesForChat({ chatId, userId }) {
   });
 }
 
+async function pingPinecone() {
+  try {
+    const startedAt = Date.now();
+    await NuvixAI.describeIndexStats();
+    return {
+      status: "up",
+      latencyMs: Date.now() - startedAt,
+      message: "OK",
+    };
+  } catch (error) {
+    return {
+      status: "down",
+      latencyMs: null,
+      message: error.message || "Pinecone ping failed",
+    };
+  }
+}
+
 module.exports = {
   createMemory,
   queryMemory,
   deleteMemoriesForChat,
+  pingPinecone,
 };

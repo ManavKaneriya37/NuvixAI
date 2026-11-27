@@ -1,12 +1,8 @@
 import axios from "axios";
-
-const URL =
-  import.meta.env.VITE_ENVIRONMENT === "PRODUCTION"
-    ? import.meta.env.VITE_PROD_URL
-    : import.meta.env.VITE_DEV_URL;
+import BASE_URL from "./config";
 
 const api = axios.create({
-  baseURL: `${URL}/api`,
+  baseURL: `${BASE_URL}/api`,
   withCredentials: true,
 });
 

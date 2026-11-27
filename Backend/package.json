@@ -12,6 +12,9 @@
   "description": "",
   "dependencies": {
     "@google/genai": "^2.16.0",
+    "@nestjs/common": "^11.2.3",
+    "@nestjs/core": "^11.2.3",
+    "@one_piece_is_real/health-monitor": "^1.2.0",
     "@pinecone-database/pinecone": "^8.2.0",
     "bcrypt": "^6.0.0",
     "cookie": "^1.1.1",
@@ -20,6 +23,8 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.24.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "socket.io": "^4.8.3"
   }
 }

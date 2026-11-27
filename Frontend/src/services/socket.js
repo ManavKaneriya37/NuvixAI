@@ -1,15 +1,11 @@
 import { io } from "socket.io-client";
+import BASE_URL from "./config";
 
 let socket;
 
-const URL =
-  import.meta.env.VITE_ENVIRONMENT === "PRODUCTION"
-    ? import.meta.env.VITE_PROD_URL
-    : import.meta.env.VITE_DEV_URL;
-
 export const getSocket = () => {
   if (!socket) {
-    socket = io(URL, {
+    socket = io(BASE_URL, {
       autoConnect: false,
       withCredentials: true,
     });

@@ -7,6 +7,7 @@ const messageModel = require("../models/message.model");
 const Chat = require("../models/chat.model");
 const { queryMemory } = require("../services/vector.service");
 const { backgroundVectorGeneration, backgroundUpdateChatActivity } = require("../utils/backgroundTasks");
+const { corsOriginValidator } = require("../config/cors");
 
 const MAX_RETRIEVED_MEMORIES = 6;
 const MEMORY_QUERY_TOP_K = 20;
@@ -53,7 +54,7 @@ function buildCrossChatMemory(matches, currentChatId) {
 function initSocketServer(httpServer) {
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL || "http://localhost:5173",
+      origin: corsOriginValidator,
       methods: ["GET", "POST"],
       credentials: true,
     },
