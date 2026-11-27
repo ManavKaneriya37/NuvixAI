@@ -17,8 +17,23 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const isSubmitting = useSelector((state) => state.user.status === "loading");
+  const [isDark, setIsDark] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
   const googleButtonRef = useRef(null);
   const googleButtonWidthRef = useRef(null);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = (e) => {
+      setIsDark(e.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
 
   const handleGoogleResponse = useCallback(async (response) => {
     const credential = response?.credential;
@@ -69,6 +84,7 @@ const LoginPage = () => {
       googleButtonWidthRef.current = width;
       buttonContainer.replaceChildren();
       window.google.accounts.id.renderButton(buttonContainer, {
+        theme: isDark ? "filled_black" : "outline",
         size: "large",
         type: "standard",
         shape: "pill",
@@ -116,8 +132,9 @@ const LoginPage = () => {
     return () => {
       resizeObserver.disconnect();
       script.removeEventListener("load", initializeGoogleSignIn);
+      googleButtonWidthRef.current = null;
     };
-  }, [handleGoogleResponse]);
+  }, [handleGoogleResponse, isDark]);
 
   // Handle input changes dynamically
   const handleChange = (e) => {
@@ -292,7 +309,12 @@ const LoginPage = () => {
         </div>
 
         <div className="mt-6 flex justify-center">
-          <div ref={googleButtonRef} id="google-signin-button" className="w-full max-w-[400px]" />
+          <div
+            ref={googleButtonRef}
+            id="google-signin-button"
+            style={{ colorScheme: "light" }}
+            className="w-full max-w-[400px] overflow-hidden rounded-full"
+          />
         </div>
 
         {/* Sign Up Link */}
